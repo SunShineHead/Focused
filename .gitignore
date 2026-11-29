@@ -31,3 +31,10 @@ htmlcov/
 .vscode/
 .idea/
 .DS_Store
+
+# Local honeypot event export and database
+events.jsonl
+*.db
+*.db-journal
+*.db-shm
+*.db-wal

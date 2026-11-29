@@ -45,6 +45,23 @@ Expected output:
 OASIS operational
 ```
 
+## Offline honeypot event import
+
+The offline importer follows the workflow in [SunShineHead’s honeypot database draft](https://github.com/SunShineHead/awesome-honeypots/commit/8da3762beb64213359561bac387cae0ea9b74208). Use a local JSON Lines file from an authorized lab or a synthetic fixture.
+
+```sh
+oasis honeypot import events.jsonl honey.db
+oasis honeypot summary honey.db
+```
+
+An event needs an ISO 8601 `timestamp` with a UTC offset, a `type` of `connection`, `auth_attempt`, `error`, or `unexpected_error`, and an `ip` address. Optional `source_port` and `attempt_n` fields accept integers. For example:
+
+```json
+{"timestamp":"2026-11-28T08:01:12Z","type":"connection","ip":"203.0.113.5","source_port":51432}
+```
+
+The import prints JSON counts for inserted, duplicate, and malformed records. Duplicate detection uses the normalized fields saved in the database, so records with the same timestamp, type, IP, source port and attempt number count once. Blank lines are skipped. Invalid records and lines over 64 KiB count as malformed. Only those five metadata fields and a deduplication key are stored. Usernames, passwords, banners, free-form error messages, and raw lines are discarded. The summary reads the database without changing it and prints event counts by IP. Both commands run locally without opening a listener.
+
 ## Test and quality checks
 
 Run the test suite with:
