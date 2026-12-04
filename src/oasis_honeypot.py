@@ -39,10 +39,14 @@ class OasisHoneypot:
                 timeout=TIMEOUT,
             )
 
-            logger.info(json.dumps({
-                "event": "request_received",
-                "bytes_received": len(data),
-            }))
+            logger.info(
+                json.dumps(
+                    {
+                        "event": "request_received",
+                        "bytes_received": len(data),
+                    }
+                )
+            )
 
             writer.write(
                 b"HTTP/1.1 200 OK\r\n"

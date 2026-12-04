@@ -98,9 +98,7 @@ def _decode_event(record: bytes) -> _Event:
 
 def import_events(events_path: Path, database_path: Path) -> ImportCounts:
     """Import event metadata atomically and tally duplicates and invalid records."""
-    if events_path.resolve() == database_path.resolve() or (
-        database_path.exists() and events_path.samefile(database_path)
-    ):
+    if events_path.resolve() == database_path.resolve() or (database_path.exists() and events_path.samefile(database_path)):
         raise ValueError("The event file and database must be different files.")
 
     counts: ImportCounts = {"inserted": 0, "duplicates": 0, "malformed": 0}
@@ -128,7 +126,5 @@ def summarize_events(database_path: Path) -> list[IpCount]:
     """Return event counts by source IP from the existing database."""
     uri = database_path.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as database:
-        rows = database.execute(
-            "SELECT ip, COUNT(*) FROM honeypot_events GROUP BY ip ORDER BY COUNT(*) DESC, ip"
-        )
+        rows = database.execute("SELECT ip, COUNT(*) FROM honeypot_events GROUP BY ip ORDER BY COUNT(*) DESC, ip")
         return [{"ip": ip, "count": count} for ip, count in rows]

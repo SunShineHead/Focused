@@ -51,10 +51,7 @@ def check_gh_cli() -> bool:
 def gh_api(endpoint: str) -> dict | list | None:
     """Make GitHub API request via gh CLI."""
     try:
-        result = subprocess.run(
-            ["gh", "api", endpoint],
-            capture_output=True, text=True, timeout=30
-        )
+        result = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True, timeout=30)
         if result.returncode == 0:
             return json.loads(result.stdout)
     except Exception as e:
@@ -130,7 +127,11 @@ def check_rate_limit() -> dict:
 def fetch_repo_info(owner: str, repo: str) -> dict | None:
     data = api_request(f"repos/{owner}/{repo}")
     if data:
-        return {"stars": data.get("stargazers_count", 0), "description": data.get("description", ""), "url": data.get("html_url", "")}
+        return {
+            "stars": data.get("stargazers_count", 0),
+            "description": data.get("description", ""),
+            "url": data.get("html_url", ""),
+        }
     return None
 
 
@@ -144,18 +145,24 @@ def fetch_readme(owner: str, repo: str, branch: str) -> str:
 def parse_readme_skills(readme_content: str) -> list:
     skills = []
     patterns = [
-        r'\[([^\]]+)\]\((https://github\.com/[^)]+)\)\s*[-–—:]\s*(.+?)(?=\n|$)',
-        r'\*\s*\[([^\]]+)\]\((https://github\.com/[^)]+)\)',
+        r"\[([^\]]+)\]\((https://github\.com/[^)]+)\)\s*[-–—:]\s*(.+?)(?=\n|$)",
+        r"\*\s*\[([^\]]+)\]\((https://github\.com/[^)]+)\)",
     ]
     for pattern in patterns:
         for match in re.finditer(pattern, readme_content, re.MULTILINE):
             name = match.group(1).strip()
             url = match.group(2).strip()
             desc = match.group(3).strip() if len(match.groups()) > 2 else ""
-            if any(x in url.lower() for x in ['badge', 'shields.io', 'profile', 'twitter', 'linkedin']):
+            if any(x in url.lower() for x in ["badge", "shields.io", "profile", "twitter", "linkedin"]):
                 continue
-            import_url = f"https://manus.im/app#settings/skills/import?githubUrl={url}" if '/tree/' in url or url.count('/') >= 4 else ""
-            skills.append({"name": name, "description": desc[:200], "github_url": url, "import_url": import_url, "source": "readme"})
+            import_url = (
+                f"https://manus.im/app#settings/skills/import?githubUrl={url}"
+                if "/tree/" in url or url.count("/") >= 4
+                else ""
+            )
+            skills.append(
+                {"name": name, "description": desc[:200], "github_url": url, "import_url": import_url, "source": "readme"}
+            )
     return skills
 
 
@@ -172,7 +179,7 @@ def fetch_skill_directories(owner: str, repo: str, skills_path: str, branch: str
                 skills.add(path.split("/")[0])
         else:
             if path.startswith(prefix) and path.endswith("/SKILL.md"):
-                parts = path[len(prefix):].split("/")
+                parts = path[len(prefix):].split("/")  # fmt: skip
                 if len(parts) == 2:
                     skills.add(parts[0])
     return sorted(skills)
@@ -190,37 +197,52 @@ def fetch_online() -> dict:
     """Fetch fresh data from GitHub API."""
     print("Fetching real-time data from GitHub...", file=sys.stderr)
     result = {}
-    
+
     for repo_key, config in REPOSITORIES.items():
         owner, repo = repo_key.split("/")
         branch = config["branch"]
-        
+
         repo_info = fetch_repo_info(owner, repo)
         if not repo_info:
             print(f"  ✗ {repo_key}", file=sys.stderr)
             continue
-        
+
         print(f"  ✓ {repo_key} (⭐{repo_info['stars']})", file=sys.stderr)
-        
+
         if config["type"] == "curated_list":
             readme = fetch_readme(owner, repo, branch)
             result[repo_key] = {
-                "stars": repo_info["stars"], "description": repo_info["description"],
-                "url": repo_info["url"], "type": "curated_list",
-                "skills": parse_readme_skills(readme) if readme else []
+                "stars": repo_info["stars"],
+                "description": repo_info["description"],
+                "url": repo_info["url"],
+                "type": "curated_list",
+                "skills": parse_readme_skills(readme) if readme else [],
             }
         else:
             skills_path = config["skills_path"]
             skill_names = fetch_skill_directories(owner, repo, skills_path, branch) or []
             skills = []
             for name in skill_names:
-                github_url = f"https://github.com/{owner}/{repo}/tree/{branch}/{skills_path}/{name}" if skills_path != "." else f"https://github.com/{owner}/{repo}/tree/{branch}/{name}"
-                skills.append({"name": name, "github_url": github_url, "import_url": generate_import_url(owner, repo, name, skills_path, branch)})
+                github_url = (
+                    f"https://github.com/{owner}/{repo}/tree/{branch}/{skills_path}/{name}"
+                    if skills_path != "."
+                    else f"https://github.com/{owner}/{repo}/tree/{branch}/{name}"
+                )
+                skills.append(
+                    {
+                        "name": name,
+                        "github_url": github_url,
+                        "import_url": generate_import_url(owner, repo, name, skills_path, branch),
+                    }
+                )
             result[repo_key] = {
-                "stars": repo_info["stars"], "description": repo_info["description"],
-                "url": repo_info["url"], "type": "skills", "skills": skills
+                "stars": repo_info["stars"],
+                "description": repo_info["description"],
+                "url": repo_info["url"],
+                "type": "skills",
+                "skills": skills,
             }
-    
+
     if result:
         save_cache(result)
     return result
@@ -243,17 +265,21 @@ def deep_dive(repo_key: str, skill_name: str) -> dict:
     config = REPOSITORIES[repo_key]
     if config["type"] == "curated_list":
         return {"error": f"{repo_key} is a curated list - visit github_url directly"}
-    
+
     owner, repo = repo_key.split("/")
     skills_path = config["skills_path"]
     branch = config["branch"]
-    
-    endpoint = f"repos/{owner}/{repo}/contents/{skills_path}/{skill_name}/SKILL.md?ref={branch}" if skills_path != "." else f"repos/{owner}/{repo}/contents/{skill_name}/SKILL.md?ref={branch}"
-    
+
+    endpoint = (
+        f"repos/{owner}/{repo}/contents/{skills_path}/{skill_name}/SKILL.md?ref={branch}"
+        if skills_path != "."
+        else f"repos/{owner}/{repo}/contents/{skill_name}/SKILL.md?ref={branch}"
+    )
+
     data = api_request(endpoint)
     if not data:
         return {"error": "Could not fetch SKILL.md"}
-    
+
     if data.get("encoding") == "base64":
         content = base64.b64decode(data["content"]).decode("utf-8")
         description = ""
@@ -261,23 +287,36 @@ def deep_dive(repo_key: str, skill_name: str) -> dict:
         for line in content.split("\n"):
             if line.strip() == "---":
                 in_fm = not in_fm
-                if not in_fm: break
+                if not in_fm:
+                    break
             elif in_fm and line.startswith("description:"):
-                description = line.replace("description:", "").strip().strip('"\'')
-        
-        github_url = f"https://github.com/{owner}/{repo}/tree/{branch}/{skills_path}/{skill_name}" if skills_path != "." else f"https://github.com/{owner}/{repo}/tree/{branch}/{skill_name}"
-        return {"name": skill_name, "repository": repo_key, "description": description, "content": content, "github_url": github_url, "import_url": generate_import_url(owner, repo, skill_name, skills_path, branch)}
+                description = line.replace("description:", "").strip().strip("\"'")
+
+        github_url = (
+            f"https://github.com/{owner}/{repo}/tree/{branch}/{skills_path}/{skill_name}"
+            if skills_path != "."
+            else f"https://github.com/{owner}/{repo}/tree/{branch}/{skill_name}"
+        )
+        return {
+            "name": skill_name,
+            "repository": repo_key,
+            "description": description,
+            "content": content,
+            "github_url": github_url,
+            "import_url": generate_import_url(owner, repo, skill_name, skills_path, branch),
+        }
     return {"error": "Could not decode SKILL.md"}
 
 
 def format_stars(count: int) -> str:
-    return f"{count/1000:.1f}k".replace(".0k", "k") if count >= 1000 else str(count)
+    return f"{count / 1000:.1f}k".replace(".0k", "k") if count >= 1000 else str(count)
 
 
 def main():
     global USE_GH_CLI
-    
+
     import argparse
+
     parser = argparse.ArgumentParser(description="Skill Finder")
     parser.add_argument("--list", "-l", action="store_true", help="List all skills")
     parser.add_argument("--search", "-s", help="Search skills by keyword")
@@ -286,7 +325,7 @@ def main():
     parser.add_argument("--rate-limit", "-r", action="store_true", help="Check rate limit")
     parser.add_argument("--json", "-j", action="store_true", help="Output JSON")
     args = parser.parse_args()
-    
+
     # Determine API method
     gh_available = check_gh_cli()
     if gh_available:
@@ -296,13 +335,13 @@ def main():
         print("✓ Using GITHUB_TOKEN - 5000 req/hr", file=sys.stderr)
     else:
         print("ℹ No GitHub auth (using cache, or 60 req/hr if --online)", file=sys.stderr)
-    
+
     if args.rate_limit:
         rate = check_rate_limit()
         print(f"Rate limit: {rate['remaining']}/{rate['limit']}")
         print(f"Cache: {'✓ Available' if CACHE_FILE.exists() else '✗ Not found'}")
         return
-    
+
     if args.deep_dive:
         repo, skill = args.deep_dive
         result = deep_dive(repo, skill)
@@ -315,11 +354,11 @@ def main():
             print(f"Description: {result['description']}\n")
             print(f"Import: {result['import_url']}\n")
             print("--- SKILL.md ---\n")
-            print(result['content'][:3000])
-            if len(result['content']) > 3000:
+            print(result["content"][:3000])
+            if len(result["content"]) > 3000:
                 print(f"\n... ({len(result['content'])} chars total)")
         return
-    
+
     # Get data - auto real-time if gh CLI available, otherwise cache
     using_cache = False
     if gh_available or args.online:
@@ -335,11 +374,11 @@ def main():
             print("No cache, fetching online...", file=sys.stderr)
             all_repos = fetch_online() or {}
             using_cache = False
-    
+
     if not all_repos:
         print("No data available.")
         return
-    
+
     if args.search:
         matches = search_skills(args.search, all_repos)
         if args.json:
@@ -361,13 +400,13 @@ def main():
             total_skills = sum(len(r.get("skills", [])) for r in all_repos.values() if r["type"] == "skills")
             total_readme = sum(len(r.get("skills", [])) for r in all_repos.values() if r["type"] == "curated_list")
             print(f"\n=== All Skills ({total_skills} + {total_readme} from READMEs) ===\n")
-            
+
             for repo_key, repo_data in all_repos.items():
-                stars = format_stars(repo_data['stars'])
+                stars = format_stars(repo_data["stars"])
                 if repo_data["type"] == "curated_list":
                     print(f"## {repo_key} (⭐{stars}) - CURATED ({len(repo_data.get('skills', []))})")
                     for skill in repo_data.get("skills", [])[:5]:
-                        desc = f" - {skill['description'][:40]}..." if skill.get('description') else ""
+                        desc = f" - {skill['description'][:40]}..." if skill.get("description") else ""
                         print(f"   • {skill['name']}{desc}")
                     if len(repo_data.get("skills", [])) > 5:
                         print(f"   ... +{len(repo_data['skills']) - 5} more")
@@ -376,7 +415,7 @@ def main():
                     for skill in repo_data.get("skills", []):
                         print(f"   • {skill['name']}")
                 print()
-            
+
             print("💡 --search KEYWORD | --deep-dive REPO SKILL | --online")
 
 
