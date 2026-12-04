@@ -11,7 +11,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_response(self.process_delivery())
         self.end_headers()
 
-    def process_delivery(self):
+    def process_delivery(self):  # noqa: C901
         secret = os.environ.get("GITHUB_WEBHOOK_SECRET")
         if not secret:
             return 503

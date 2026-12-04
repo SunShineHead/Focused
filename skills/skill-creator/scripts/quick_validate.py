@@ -38,7 +38,7 @@ def resolve_skill_path(skill_path_or_name):
     return SKILLS_BASE_PATH / skill_path_or_name
 
 
-def validate_skill(skill_path_or_name):
+def validate_skill(skill_path_or_name):  # noqa: C901
     """Basic validation of a skill"""
     skill_path = resolve_skill_path(skill_path_or_name)
 
