@@ -22,3 +22,9 @@ dev = ["pytest", "flake8", "black", "isort"]
 
 [project.scripts]
 oasis = "oasis.cli:main"
+
+[tool.setuptools]
+py-modules = ["oasis_honeypot"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
