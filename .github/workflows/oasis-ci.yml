@@ -41,6 +41,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e '.[dev]'
 
+      - name: Install workflow dependencies
+        run: python -m pip install -r .github/workflows/requirements.txt
+
       - name: Lint with flake8
         run: |
           # Fail on syntax errors and undefined names
