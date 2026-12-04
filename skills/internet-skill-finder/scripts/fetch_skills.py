@@ -43,7 +43,8 @@ def check_gh_cli() -> bool:
     try:
         result = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True, timeout=5)
         return result.returncode == 0
-    except:
+    except (OSError, subprocess.SubprocessError):
+        # gh not installed (FileNotFoundError), not executable, or timed out
         return False
 
 
@@ -75,7 +76,10 @@ def http_api(url: str) -> dict | list | None:
         if e.code == 403:
             print(f"Rate limited!", file=sys.stderr)
         return None
-    except:
+    except (OSError, ValueError) as e:
+        # OSError: network errors, URLError, timeouts
+        # ValueError: invalid JSON or undecodable response body
+        print(f"http api error: {e}", file=sys.stderr)
         return None
 
 
@@ -97,8 +101,9 @@ def load_cache() -> dict | None:
         try:
             with open(CACHE_FILE) as f:
                 return json.load(f)
-        except:
-            pass
+        except (OSError, ValueError) as e:
+            # Unreadable file or corrupt JSON: treat as no cache
+            print(f"Warning: Could not read cache: {e}", file=sys.stderr)
     return None
 
 
