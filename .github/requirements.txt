@@ -1,5 +1,2 @@
-pytest
-black
-isort
 build
 pip-audit
