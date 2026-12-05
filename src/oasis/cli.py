@@ -15,9 +15,7 @@ from oasis.honeypot import import_events, summarize_events
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Report OASIS status or process offline honeypot event logs."""
-    parser = argparse.ArgumentParser(
-        prog="oasis", description="Report OASIS status or process offline honeypot events."
-    )
+    parser = argparse.ArgumentParser(prog="oasis", description="Report OASIS status or process offline honeypot events.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {version('oasis')}")
     commands = parser.add_subparsers(dest="command")
     honeypot = commands.add_parser("honeypot", help="Process local honeypot event logs.")

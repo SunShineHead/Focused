@@ -44,18 +44,36 @@ class HoneypotImportTests(unittest.TestCase):
         ]
         self.events.write_text("\n".join(json.dumps(row) for row in rows), encoding="utf-8")
 
-        self.assertEqual(import_events(self.events, self.database), {
-            "inserted": 3, "duplicates": 2, "malformed": 0,
-        })
-        self.assertEqual(import_events(self.events, self.database), {
-            "inserted": 0, "duplicates": 5, "malformed": 0,
-        })
+        self.assertEqual(
+            import_events(self.events, self.database),
+            {
+                "inserted": 3,
+                "duplicates": 2,
+                "malformed": 0,
+            },
+        )
+        self.assertEqual(
+            import_events(self.events, self.database),
+            {
+                "inserted": 0,
+                "duplicates": 5,
+                "malformed": 0,
+            },
+        )
         self.assertEqual(summarize_events(self.database), [{"ip": "203.0.113.5", "count": 3}])
         with closing(sqlite3.connect(self.database)) as database:
             cursor = database.execute("SELECT * FROM honeypot_events")
-            self.assertEqual([column[0] for column in cursor.description], [
-                "event_key", "timestamp", "event_type", "ip", "source_port", "attempt_n",
-            ])
+            self.assertEqual(
+                [column[0] for column in cursor.description],
+                [
+                    "event_key",
+                    "timestamp",
+                    "event_type",
+                    "ip",
+                    "source_port",
+                    "attempt_n",
+                ],
+            )
             self.assertTrue(all(row[1] == "2026-11-28T08:01:12+00:00" for row in cursor))
         self.assertNotIn(b"fixture", self.database.read_bytes())
 
@@ -71,9 +89,14 @@ class HoneypotImportTests(unittest.TestCase):
             b"x" * (130 * 1024),
         ]
         self.events.write_bytes(b"\n".join([*invalid, b" ", json.dumps(_CONNECTION).encode()]))
-        self.assertEqual(import_events(self.events, self.database), {
-            "inserted": 1, "duplicates": 0, "malformed": len(invalid),
-        })
+        self.assertEqual(
+            import_events(self.events, self.database),
+            {
+                "inserted": 1,
+                "duplicates": 0,
+                "malformed": len(invalid),
+            },
+        )
 
     def test_cli_imports_and_summarizes_a_new_database(self):
         self.events.write_text(json.dumps(_CONNECTION), encoding="utf-8")
