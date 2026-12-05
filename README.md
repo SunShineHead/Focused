@@ -9,17 +9,19 @@ Focused is a lightweight Python application built around the OASIS project. The 
 - Installable Python package using a `src/` layout.
 - `oasis` command-line entry point that reports the application status.
 - Unit tests for the status function and CLI output.
-- GitHub Actions CI and CodeQL workflows in `.github/workflows/`.
+- GitHub Actions CI, CodeQL, and weekly dependency-audit workflows in `.github/workflows/`.
 - Dependabot configuration for Python dependencies and GitHub Actions.
 
 > **Project status:** Focused currently contains a small Python package and command-line status check. It is not the upstream OASIS ontology, does not implement OASIS `BehaviorManager`, and does not yet generate agents or behaviors. The references and research material below describe the upstream project and possible future integration; they are not claims of implemented functionality or affiliation.
+
+## Requirements
 
 - Python 3.10 or later
 - pip
 
 ## Install
 
-From the repository root, install in editable mode:
+From the repository root, install in editable mode with development tools:
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -28,7 +30,7 @@ python -m pip install -e ".[dev]"
 For a standard installation without development tools:
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install .
 ```
 
 ## Run
@@ -70,29 +72,48 @@ Run the test suite with:
 python -m pytest
 ```
 
-The project also configures Ruff, Black, build, and dependency-audit tools in its development dependencies. When installed, run the checks with:
+The development dependencies include Flake8, Ruff, Black, build, and dependency-audit tools. Flake8 is pinned in `pyproject.toml`, so local runs use the same version as CI. When installed, run the checks with:
 
 ```bash
+flake8 . --statistics
 ruff check .
 black --check .
 python -m build
-python -m pip_audit
+python -m pip_audit --skip-editable
 ```
 
-GitHub Actions runs CI for changes to `main` and pull requests targeting `main`. CodeQL workflows provide security analysis for Python and GitHub Actions code.
+`flake8 . --statistics` is the same blocking lint command CI runs from the repository root, using the checked-in `.flake8` configuration. Run it before pushing Python changes.
+
+To upgrade Flake8, change the pinned version in `pyproject.toml` and let the blocking CI run surface any new findings.
+
+## Continuous integration
+
+GitHub Actions runs on pushes to `main` and on pull requests targeting `main`.
+
+| Check | Behavior |
+| --- | --- |
+| Flake8 | Blocking. A lint failure fails the job. |
+| pytest | Blocking. |
+| Package build | Blocking. Builds the source distribution and wheel. |
+| Dependency audit (`pip-audit`) | Advisory on pull requests (`continue-on-error: true`), so a newly published advisory does not block unrelated changes. |
+| CodeQL | Security analysis for Python and GitHub Actions code. |
+
+A separate weekly workflow, `oasis-weekly-audit.yml`, runs `pip-audit` every Monday at 06:00 UTC and on manual dispatch. It fails when it finds a known vulnerability. If GitHub disables the schedule after 60 days of repository inactivity, re-enable it with **Enable workflow** in the Actions tab.
+
+The audit covers installed third-party packages and skips the editable project checkout. A dependency declared in `pyproject.toml` is audited only if CI installs it.
 
 ## Project structure
 
 ```text
 src/oasis/       Python package and CLI
- tests/          Automated tests
- .github/        Dependabot and GitHub Actions configuration
- pyproject.toml  Package metadata and development tooling
+tests/           Automated tests
+.github/         Dependabot and GitHub Actions configuration
+pyproject.toml   Package metadata and development tooling
 ```
 
 ## Development principles
 
-OASIS-related enhancements should be introduced incrementally and reviewed before merging. Changes should preserve the existing package and test layout, use correctly located workflow and project files, and include tests for new behavior. Security and quality checks must fail visibly when they detect a problem; avoid bypassing failures with unconditional `|| true` commands or enabling automatic merges without adequate validation.
+OASIS-related enhancements should be introduced incrementally and reviewed before merging. Changes should preserve the existing package and test layout, use correctly located workflow and project files, and include tests for new behavior. Security and quality checks must fail visibly when they detect a problem; avoid bypassing failures with unconditional `|| true` commands or enabling automatic merges without adequate validation. The pull request dependency audit is advisory by design, and the weekly audit is the blocking check for known vulnerabilities.
 
 Before adopting upstream OASIS components, verify their compatibility, licensing, provenance, and expected behavior, then document what is integrated and how it is tested.
 
@@ -100,7 +121,7 @@ Before adopting upstream OASIS components, verify their compatibility, licensing
 
 1. Create a focused branch for the change.
 2. Add or update tests alongside behavior changes.
-3. Run the tests and relevant quality checks locally.
+3. Run `flake8 . --statistics`, the tests, and any other relevant quality checks locally.
 4. Open a pull request describing the motivation, implementation, and validation performed.
 5. Merge only after required checks and review are complete.
 

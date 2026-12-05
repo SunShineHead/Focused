@@ -1,6 +1,2 @@
-pytest
-flake8
-black
-isort
 build
 pip-audit
