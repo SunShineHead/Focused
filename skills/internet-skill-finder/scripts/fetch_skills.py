@@ -71,7 +71,7 @@ def http_api(url: str) -> dict | list | None:
             return json.loads(response.read().decode())
     except urllib.error.HTTPError as e:
         if e.code == 403:
-            print(f"Rate limited!", file=sys.stderr)
+            print("Rate limited!", file=sys.stderr)
         return None
     except (OSError, ValueError) as e:
         # OSError: network errors, URLError, timeouts
@@ -110,7 +110,7 @@ def save_cache(data: dict):
         CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(CACHE_FILE, "w") as f:
             json.dump(data, f, indent=2)
-        print(f"✓ Cache updated", file=sys.stderr)
+        print("✓ Cache updated", file=sys.stderr)
     except Exception as e:
         print(f"Warning: Could not save cache: {e}", file=sys.stderr)
 
@@ -179,7 +179,7 @@ def fetch_skill_directories(owner: str, repo: str, skills_path: str, branch: str
                 skills.add(path.split("/")[0])
         else:
             if path.startswith(prefix) and path.endswith("/SKILL.md"):
-                parts = path[len(prefix):].split("/")  # fmt: skip
+                parts = path[len(prefix) :].split("/")
                 if len(parts) == 2:
                     skills.add(parts[0])
     return sorted(skills)
@@ -312,7 +312,7 @@ def format_stars(count: int) -> str:
     return f"{count / 1000:.1f}k".replace(".0k", "k") if count >= 1000 else str(count)
 
 
-def main():
+def main():  # noqa: C901
     global USE_GH_CLI
 
     import argparse
