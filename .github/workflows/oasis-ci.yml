@@ -49,3 +49,10 @@ jobs:
 
       - name: Run tests
         run: python -m pytest
+
+      - name: Build distributions
+        run: python -m build
+
+      - name: Audit installed dependencies
+        continue-on-error: true
+        run: python -m pip_audit --skip-editable
